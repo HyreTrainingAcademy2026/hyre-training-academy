@@ -11,7 +11,7 @@ Last updated: November 26, 2026. Owner: Ethel Toledo (ethel@hyreup.com).
 | Portal | Who uses it | What they do first |
 | --- | --- | --- |
 | VP Portal | Virtual Partners placed with Hyre clients | Five required courses in order: VP Welcome Packet, Independent Contractor Handbook (with the Violation Classification Matrix), New VP Onboarding Checklist, Global Compliance (certification at 85%, 21 of 25), Cultural Fluency Training (pass at 80%). Then Articulation Training, then the course for their role. |
-| Internal Portal | Hyre's own team | Team Onboarding Checklist, Global Compliance, Cultural Fluency Training. Then any course for upskilling. |
+| Internal Portal | Hyre's own team | VP Welcome Packet, Independent Contractor Handbook, Team Onboarding Checklist, Global Compliance, Cultural Fluency Training. Complete all five to unlock role training and AI & Automation. |
 | Client Portal | Hyre clients (optional) | Cultural Fluency for Clients and a read-only view of the Global Compliance standard. Never required. |
 
 Each person works on one course at a time and finishes it, including the certificate, before starting the next.
@@ -48,7 +48,7 @@ Screenshots, screen recordings, printing, copying and saving are not authorized 
 
 - The page goes blank the moment a screenshot shortcut is pressed (Print Screen, Windows + Shift + S, Command + Shift + 3, 4 or 5), when a capture tool takes focus, or when someone tries to print.
 - Every attempt is recorded against the signed-in email, with the page and time, and is sent with the learner's progress update to the Registrations sheet.
-- Every page carries a visible watermark with the viewer's email, the date and the time, so any image that does get out can be traced to the account.
+- Every page carries an invisible watermark with the viewer's email, the date and the time. People can't see it while they work, but if a screenshot or photo of the screen gets out, Hyre can bring the mark back by turning up the image contrast and trace it to the account.
 - Right-click, copy, text selection, dragging and video downloads are switched off.
 
 No website can technically stop a phone camera or every operating-system capture tool. The detection, blanking, logging and traceable watermark are the strongest protection a website can apply.

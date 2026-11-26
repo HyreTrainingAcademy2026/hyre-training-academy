@@ -799,7 +799,7 @@ video::-internal-media-controls-download-button{display:none;}
     if(isQAPrerequisiteBypass()) return true;
     var pt = (portalType || '').trim().toLowerCase();
     if(pt === 'va') return isWPComplete() && isHBComplete() && isOnboardingComplete('va') && isGlobalComplianceComplete('va') && isCulturalDifferencesComplete('va');
-    if(pt === 'internal') return isOnboardingComplete('internal') && isGlobalComplianceComplete('internal') && isCulturalDifferencesComplete('internal');
+    if(pt === 'internal') return isWPComplete() && isHBComplete() && isOnboardingComplete('internal') && isGlobalComplianceComplete('internal') && isCulturalDifferencesComplete('internal');
     return true;
   }
 
@@ -1180,8 +1180,14 @@ video::-internal-media-controls-download-button{display:none;}
     if(parts[0] === 'about'){ renderAbout(); highlightNav('about'); return; }
     if(parts[0] === 'enrollment'){ renderEnrollment(); highlightNav('enrollment'); return; }
     if(parts[0] === 'portals'){ renderPortalChooser(); highlightNav('cta'); return; }
-    if(parts[0] === 'portal' && parts[1] === 'va' && parts[2] === 'contractor-handbook'){ renderContractorHandbook(parts[3]); highlightNav('cta'); return; }
-    if(parts[0] === 'portal' && parts[1] === 'va' && parts[2] === 'welcome-packet'){ renderVAWelcomePacket(parts[3], parts[4]); highlightNav('cta'); return; }
+    if(parts[0] === 'portal' && (parts[2] === 'welcome-packet' || parts[2] === 'contractor-handbook')){
+      var pt = getVerifiedPortalType().trim().toLowerCase();
+      if(pt !== 'va' && pt !== 'internal'){ location.hash = '#/dashboard'; return; }
+      if(parts[1] !== pt){ location.hash = '#/portal/' + pt + '/' + parts.slice(2).join('/'); return; }
+      if(parts[2] === 'welcome-packet') renderVAWelcomePacket(parts[3], parts[4], pt);
+      else renderContractorHandbook(parts[3], pt);
+      highlightNav('cta'); return;
+    }
     if(parts[0] === 'portal' && parts[1] === 'va' && parts[2] === 'ai-automation'){ renderAIAutomationPage('va'); highlightNav('cta'); return; }
     if(parts[0] === 'portal' && parts[1] === 'internal' && parts[2] === 'ai-automation'){ renderAIAutomationPage('internal'); highlightNav('cta'); return; }
     if(parts[0] === 'portal' && parts[1] === 'va' && parts[2] === 'onboarding-checklist'){ renderOnboardingChecklist('va'); highlightNav('cta'); return; }
@@ -2546,20 +2552,24 @@ video::-internal-media-controls-download-button{display:none;}
         h('div', {style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:start;'}, [
           h('div', {class:'std-card'}, [
             h('div', {class:'std-num'}, ['ONBOARDING SEQUENCE']),
-            h('p', {style:'margin:6px 0 0;color:var(--text-dim);font-size:13.5px;'}, ['All internal team members must complete the following in order before accessing training modules:']),
+            h('p', {style:'margin:6px 0 0;color:var(--text-dim);font-size:13.5px;'}, ['Start with the Welcome Packet and Handbook. Complete all five prerequisites to unlock training modules.']),
             buildPrereqTable([
-              {step:1, course:'Team Onboarding Checklist', status:'Completed & verified by your manager', href:'#/portal/internal/onboarding-checklist', done:isOnboardingComplete('internal')},
-              {step:2, course:'Global Compliance, Data Privacy & Ethics', status:'Reviewed & acknowledged', href:'#/portal/internal/global-compliance', done:isGlobalComplianceComplete('internal')},
-              {step:3, course:'Cultural Fluency Training', status:'Reviewed & acknowledged', href:'#/portal/internal/cultural-fluency', done:isCulturalDifferencesComplete('internal')}
+              {step:1, course:'VP Welcome Packet', status:'Read + packet check (80%)', href:'#/portal/internal/welcome-packet', done:isWPComplete()},
+              {step:2, course:'Independent Contractor Handbook', status:'Read + matrix practice + handbook check (80%)', href:'#/portal/internal/contractor-handbook', done:isHBComplete()},
+              {step:3, course:'Team Onboarding Checklist', status:'Completed & verified by your manager', href:'#/portal/internal/onboarding-checklist', done:isOnboardingComplete('internal')},
+              {step:4, course:'Global Compliance, Data Privacy & Ethics', status:'Certification (21 of 25) + acknowledgment', href:'#/portal/internal/global-compliance', done:isGlobalComplianceComplete('internal')},
+              {step:5, course:'Cultural Fluency Training', status:'Final check (80%) + acknowledgment', href:'#/portal/internal/cultural-fluency', done:isCulturalDifferencesComplete('internal')}
             ], prerequisitesCleared('internal')
-              ? 'All three prerequisites are cleared -- role-specific training modules are unlocked below.'
-              : 'Once all three prerequisites are cleared, internal team members may access role-specific training modules.'),
+              ? 'All five prerequisites are cleared. Role-specific training modules are unlocked below.'
+              : 'Once all five prerequisites are cleared, internal team members may access role-specific training modules.'),
             buildAnnouncementsNote('No current announcements.')
           ]),
           h('div', {}, [
             h('div', {class:'std-num'}, ['QUICK LINKS']),
             h('div', {style:'height:8px;'}),
             buildQuickLinksCard([
+              {label:'VP Welcome Packet', desc:'Learn what Virtual Partners see during onboarding', href:'#/portal/internal/welcome-packet'},
+              {label:'Independent Contractor Handbook', desc:'Understand VP engagement standards and the Violation Classification Matrix', href:'#/portal/internal/contractor-handbook'},
               {label:'Team Onboarding Checklist', desc:'Onboarding tasks with live completion progress', href:'#/portal/internal/onboarding-checklist'},
               {label:'Global Compliance, Data Privacy & Ethics', desc:'Cross-border compliance, data protection, and professional ethics', href:'#/portal/internal/global-compliance'},
               {label:'Cultural Fluency Training', desc:'Working effectively across the cultural gap with US clients and managers', href:'#/portal/internal/cultural-fluency'}
@@ -2827,6 +2837,7 @@ video::-internal-media-controls-download-button{display:none;}
     var contentEl = h('div', {class:'content-prose', html: current.html.replace('__CEO_PHOTO__', HY3.ceoPhoto || '')});
     var main = h('div', {class:'lms-main'}, [h('div', {class:'lms-content-wrap'}, [
       h('div', {class:'lesson-topbar'}, [h('div', {class:'lesson-eyebrow'}, [cfg.title + ' \u00B7 ' + current.group])]),
+      cfg.internal ? h('aside', {class:'hy-callout'}, ['Internal team: study this course to understand the VP experience. For your own onboarding, agreement, and policies, follow your Internal Portal checklist and manager guidance.']) : null,
       contentEl,
       h('div', {class:'hy-gatebar', id:'hy-gatebar', style:'display:none'}),
       h('div', {class:'lesson-pager'}, [
@@ -2840,11 +2851,13 @@ video::-internal-media-controls-download-button{display:none;}
     if(anchorId) setTimeout(function(){ var el = document.getElementById(anchorId); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 0);
   }
 
-  function renderVAWelcomePacket(sectionId, anchorId){
-    hyPaged({title:'VP Welcome Packet', step:'Prerequisite 1 of 5', sections:HY3.wp, progress:WP_PROGRESS, route:'#/portal/va/welcome-packet', persist:persistWPProgress, rerender:renderVAWelcomePacket}, sectionId, anchorId);
+  function renderVAWelcomePacket(sectionId, anchorId, portalType){
+    var pt = portalType === 'internal' ? 'internal' : 'va';
+    hyPaged({title:'VP Welcome Packet', step:'Prerequisite 1 of 5', sections:HY3.wp, progress:WP_PROGRESS, route:'#/portal/' + pt + '/welcome-packet', persist:persistWPProgress, rerender:function(id){ renderVAWelcomePacket(id, null, pt); }, internal:pt === 'internal'}, sectionId, anchorId);
   }
-  function renderContractorHandbook(sectionId){
-    hyPaged({title:'Independent Contractor Handbook', step:'Prerequisite 2 of 5', sections:HY3.hb, progress:HB_PROGRESS, route:'#/portal/va/contractor-handbook', persist:persistHBProgress, rerender:renderContractorHandbook}, sectionId);
+  function renderContractorHandbook(sectionId, portalType){
+    var pt = portalType === 'internal' ? 'internal' : 'va';
+    hyPaged({title:'Independent Contractor Handbook', step:'Prerequisite 2 of 5', sections:HY3.hb, progress:HB_PROGRESS, route:'#/portal/' + pt + '/contractor-handbook', persist:persistHBProgress, rerender:function(id){ renderContractorHandbook(id, pt); }, internal:pt === 'internal'}, sectionId);
   }
 
   // ---------------- Onboarding checklists ----------------
@@ -2869,9 +2882,9 @@ video::-internal-media-controls-download-button{display:none;}
     if(isVP && hyTaskPassed('ob-rules') && !checked['rules-check']){ checked['rules-check'] = true; persistOnboardingChecked(portalType); }
     root.appendChild(h('div', {class:'module-hero'}, [h('div', {class:'wrap'}, [
       h('div', {class:'breadcrumb'}, [h('a', {href:'#/dashboard'}, ['Dashboard']), ' / ' + title]),
-      h('span', {class:'eyebrow'}, [h('span', {class:'dot'}), isVP ? 'Prerequisite 3 of 5' : 'Prerequisite 1 of 3']),
+      h('span', {class:'eyebrow'}, [h('span', {class:'dot'}), 'Prerequisite 3 of 5']),
       h('h1', {style:'font-size:38px'}, [title + '.']),
-      h('p', {class:'lede'}, [isVP ? 'Your first week, in order. Check items off as you finish them; your Account Manager confirms final sign-off.' : 'Work through every item below. Your manager confirms final sign-off.'])
+      h('p', {class:'lede'}, [isVP ? 'Your first week, in order. Check items off as you finish them; your Account Manager confirms final sign-off.' : 'Start this checklist here. Take Global Compliance in step 4 to finish the compliance item, then return to check it off. Your manager confirms final sign-off.'])
     ])]));
     if(isVP) root.appendChild(hyVideoSection('onboarding-checklist', 'New VP Onboarding Checklist: introduction', HY3.obScript));
     var bodySec = h('section', {style:'padding-top:8px;padding-bottom:20px;'});
@@ -2903,11 +2916,11 @@ video::-internal-media-controls-download-button{display:none;}
 
   // ---------------- Global Compliance, Data Privacy & Ethics (v2.0) ----------------
   function renderGlobalCompliancePage(portalType){
-    var isClient = portalType === 'client', isVP = portalType === 'va';
+    var isClient = portalType === 'client';
     var isAcked = isGlobalComplianceComplete(portalType);
     root.appendChild(h('div', {class:'module-hero'}, [h('div', {class:'wrap'}, [
       h('div', {class:'breadcrumb'}, [h('a', {href:'#/dashboard'}, ['Dashboard']), ' / Global Compliance, Data Privacy & Ethics']),
-      h('span', {class:'eyebrow'}, [h('span', {class:'dot'}), isClient ? 'Client transparency resource' : (isVP ? 'Prerequisite 4 of 5' : 'Prerequisite 2 of 3')]),
+      h('span', {class:'eyebrow'}, [h('span', {class:'dot'}), isClient ? 'Client transparency resource' : 'Prerequisite 4 of 5']),
       h('h1', {style:'font-size:38px'}, ['Global Compliance, Data Privacy & Ethics.']),
       h('p', {class:'lede'}, [isClient ? 'The data-handling standard every Hyre Virtual Partner is trained and certified on. Read it, try the practice, or take the same certification.' : 'Protect client data, respect boundaries, and act ethically across borders. Eight short sections, five practice tasks, then a randomized 25-question certification. Pass at 85% (21 of 25).'])
     ])]));
@@ -3331,7 +3344,7 @@ video::-internal-media-controls-download-button{display:none;}
 
     var hero = h('div', {class:'module-hero'}, [h('div', {class:'wrap'}, [
       h('div', {class:'breadcrumb'}, [h('a',{href:backHref},[backLabel]), ' / Cultural Fluency Training']),
-      h('span', {class:'eyebrow'}, [h('span',{class:'dot'}), isClient ? 'Optional client companion' : (portalType === 'va' ? 'Prerequisite 5 of 5' : 'Prerequisite 3 of 3') ]),
+      h('span', {class:'eyebrow'}, [h('span',{class:'dot'}), isClient ? 'Optional client companion' : 'Prerequisite 5 of 5' ]),
       h('h1', {style:'font-size:38px'}, [isClient ? 'Cultural Fluency for Clients.' : 'Cultural Fluency Training.']),
       h('p', {class:'lede'}, [isClient
         ? 'How to brief, give feedback to, and build trust with your Hyre Virtual Partner. Hands-on: you choose, you see the result. About 30 minutes. Optional, and never required to use Hyre\u2019s service.'
@@ -4838,7 +4851,7 @@ video::-internal-media-controls-download-button{display:none;}
   // the common screenshot shortcuts and capture tools taking focus, (2) blanks
   // the page the instant that happens, (3) clears the clipboard, (4) records
   // every attempt against the signed-in email (and sends it with the progress
-  // sync), and (5) tiles a visible watermark of the viewer's email and the date
+  // sync), and (5) tiles an invisible forensic watermark of the viewer's email and the date
   // over every page, so any image that does get out can be traced to the account.
   var EDITOR_EMAILS = [];
   var protectionHandlers = {
@@ -4853,7 +4866,7 @@ video::-internal-media-controls-download-button{display:none;}
   function hyShotLog(){ try{ return JSON.parse(localStorage.getItem(hyShotLogKey()) || '[]'); }catch(e){ return []; } }
   function watermarkDataUri(label){
     var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='420' height='230'>" +
-      "<text x='10' y='140' font-family='Arial,Helvetica,sans-serif' font-size='14' font-weight='700' fill='rgba(160,150,230,0.16)' transform='rotate(-28 210 115)'>" + label.replace(/[<&]/g, '') + "</text></svg>";
+      "<text x='10' y='140' font-family='Arial,Helvetica,sans-serif' font-size='14' font-weight='700' fill='rgba(120,110,150,0.022)' transform='rotate(-28 210 115)'>" + label.replace(/[<&]/g, '') + "</text></svg>";
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
   function hyWatermarkLabel(){
