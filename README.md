@@ -1,108 +1,134 @@
 # Hyre Training Academy
 
-Hyre Training Academy is the online onboarding and training site for Hyre's
-Virtual Assistants, internal team members, and clients. It walks every new
-enrollee through required onboarding material, gates access to role-specific
-courses until prerequisites are actually completed, and issues a certificate
-once someone finishes a course (and, where required, submits a real project
-for review).
+The online training school for Hyre Virtual Partners (VPs), the Hyre internal team, and Hyre clients.
 
-**Live site:** https://hyretrainingacademy2026.github.io/hyre-training-academy/
+**Open the Academy:** [hyretrainingacademy2026.github.io/hyre-training-academy](https://hyretrainingacademy2026.github.io/hyre-training-academy/)
 
-This is currently a GitHub Pages URL. The recommendation on the table is to
-move it onto the main Hyre domain (for example `academy.hyreup.com`) so it
-reads as part of hyreup.com rather than a separate site.
+Last updated: November 26, 2026. Owner: Ethel Toledo (ethel@hyreup.com).
 
-## What's on the site
+## Who it's for
 
-The Academy serves three audiences, each with their own portal:
+| Portal | Who uses it | What they do first |
+| --- | --- | --- |
+| VP Portal | Virtual Partners placed with Hyre clients | Five required courses in order: VP Welcome Packet, Independent Contractor Handbook (with the Violation Classification Matrix), New VP Onboarding Checklist, Global Compliance (certification at 85%, 21 of 25), Cultural Fluency Training (pass at 80%). Then Articulation Training, then the course for their role. |
+| Internal Portal | Hyre's own team | Team Onboarding Checklist, Global Compliance, Cultural Fluency Training. Then any course for upskilling. |
+| Client Portal | Hyre clients (optional) | Cultural Fluency for Clients and a read-only view of the Global Compliance standard. Never required. |
 
-- **VA Portal** — for Independent Contractors. Enrollees must complete, in
-  order: the VA Welcome Packet, the New VA Onboarding Checklist, Global
-  Compliance training, and Cultural Differences Training. Only after all
-  four are cleared do the role-specific courses (Executive Assistant, Admin
-  Assistant, Social Media Management, Paid Ads Specialist, Articulation,
-  AI & Automation) unlock.
-- **Internal Portal** — for Hyre's own staff. Same idea, a three-step
-  prerequisite sequence (no Welcome Packet, since that's VA-specific).
-- **Client Portal** — currently offers one self-contained resource (Cultural
-  Fluency training for clients); the rest of the client curriculum is still
-  in production.
+Each person works on one course at a time and finishes it, including the certificate, before starting the next.
 
-Every course enforces a few rules by design: you can only have one course
-"in progress" at a time, lessons can't be marked complete the instant they
-load (a short reading-time delay scales with how much content there is), and
-a certificate isn't issued until every lesson is done and, for courses that
-require it, a real project has been submitted for review.
+## How a course works
 
-## How it's built
+Every course is split into volumes. Each volume has:
 
-There's no framework and no build step in the traditional sense — the whole
-site is one HTML file (`index.html`) containing all of the markup, styling,
-and JavaScript. It's a single-page application: navigating around the site
-just swaps out content based on the URL's `#/...` fragment, so it works as a
-static file with no server-side code required to render pages.
+- a picture of the workflow, top to bottom
+- numbered steps that explain exactly what to do
+- a finished example to compare against, and a template to copy
+- a short narrated video and hand-picked YouTube tutorials
+- a practice situation with a multiple-choice check, and a written worksheet
 
-A couple of pieces do talk to the outside world:
+At the end of the course there is a certification quiz (pass at 80%) and a final project that an Account Manager reviews.
 
-- **Login and registration** go through a Google Apps Script Web App backed
-  by a Google Sheet ("Registrations"), which is where approved enrollees and
-  their registration details are recorded. Logging in also returns the
-  enrollee's registered name, which the certificate name gets checked
-  against.
-- **Lesson progress and checklist status live primarily in each enrollee's
-  own browser** (using a feature called local storage), keyed to their
-  verified email — that copy is what the site itself reads to decide what's
-  unlocked. Every time it changes, a lightweight snapshot (prerequisites
-  cleared, current course and %, certificates earned, last activity time)
-  is also mirrored out to that same Registrations sheet, so anyone with the
-  sheet open — not just the enrollee, in that one browser — can see how
-  someone is doing. That sync is fire-and-forget: if it fails or is
-  blocked, the enrollee's own experience is unaffected, so the sheet can
-  occasionally lag a browser's local copy.
+## The five VP prerequisites (updated November 26, 2026)
 
-## Repository layout
+All five follow the Independent Contractor Agreement v0.9 (October 2026).
 
-Because the deployed file is one large HTML document, it's kept editable by
-splitting it into pieces under `build/`:
+| Course | What it covers | How it is assessed |
+| --- | --- | --- |
+| VP Welcome Packet | The start-here guide: Teamtailor offer (your Statement of Work), Rippling and the agreement, identity check and payment setup, kickoff card, where to get help | Put-in-order task, document sorting task, two scenario questions, 8-question check (80%) |
+| Independent Contractor Handbook | Working with your client, hours, Paid Non-Service Days and pay (with a first-payment estimator), tools and security, service reviews and the 5-business-day cure process, and the full Violation Classification Matrix (75 behaviors, searchable) | Scenario question, cure-process ordering task, matrix classification game (80%), 10-question check (80%) |
+| New VP Onboarding Checklist | The first week in order, confirmed by the Account Manager | "Current rule or retired rule?" sorting task |
+| Global Compliance, Data Privacy & Ethics | Which privacy laws apply, the seven GDPR habits, data classification, AI tool rules, NDAs and IP, contractor tax and anti-bribery, the CLEAR ethics check, the 5-step incident runbook | Data classification task, ethics scenario, runbook ordering task, randomized 25-question certification (85%, 21 of 25) |
+| Cultural Fluency Training | Working across US and Philippine workplace styles | Scored scenarios in all 8 modules, sorting and practice tools, final check (80%) |
 
-| Path | What it is |
+Each prerequisite opens with an original narrated video. The Handbook and Global Compliance also have narrated walkthroughs of the cure process and the incident runbook.
+
+## Screenshots are not authorized
+
+Screenshots, screen recordings, printing, copying and saving are not authorized on any page of the Academy. This protection is permanent and applies to everyone, with no exceptions and no off switch.
+
+- The page goes blank the moment a screenshot shortcut is pressed (Print Screen, Windows + Shift + S, Command + Shift + 3, 4 or 5), when a capture tool takes focus, or when someone tries to print.
+- Every attempt is recorded against the signed-in email, with the page and time, and is sent with the learner's progress update to the Registrations sheet.
+- Every page carries a visible watermark with the viewer's email, the date and the time, so any image that does get out can be traced to the account.
+- Right-click, copy, text selection, dragging and video downloads are switched off.
+
+No website can technically stop a phone camera or every operating-system capture tool. The detection, blanking, logging and traceable watermark are the strongest protection a website can apply.
+
+## Articulation Training and Coach Lia
+
+Articulation Training: Speak Clearly and Confidently is required for every VP. It has 8 volumes: daily voice warm-up, sounds US listeners often mishear, the PREP method (Point, Reason, Example, Point), the Rule of Three, speaking at 150 to 160 words per minute, the 2-second pause, removing filler words like "um", starting conversations without "how are you", asking clarifying questions, and delivering bad news.
+
+Lia is an AI-generated video coach. She asks a question on video, listens through the learner's microphone, and answers with feedback on pace, pauses, filler words and the shape of the answer. The learner can play their own recording back. Recordings stay on the learner's own device. Lia works best in Chrome or Edge on a laptop with a headset, opened directly at the Academy link (not inside another page). Learners without a microphone can type their answer or use a stopwatch instead.
+
+## Course catalog
+
+| Group | Course | Volumes |
+| --- | --- | --- |
+| Communication Core | Articulation Training: Speak Clearly and Confidently | 8 |
+| Executive Support | Strategic Executive Virtual Assistant | 5 |
+| Executive Support | Executive Communications & Relationship Management Specialist | 5 |
+| Executive Support | Executive Documentation & Meeting Intelligence Specialist | 5 |
+| Executive Support | Executive Travel & Logistics Manager | 5 |
+| Executive Support | Client Relations & Front Office Experience Specialist | 5 |
+| Data & Analytics | Data Quality & Governance Specialist | 5 |
+| Data & Analytics | Market Research & Business Intelligence Analyst | 5 |
+| Data & Analytics | Business Intelligence & Strategic Decision Support Analyst | 5 |
+| Data & Analytics | Financial Operations & Management Reporting Specialist | 5 |
+| Data & Analytics | Supply Chain & Inventory Optimization Analyst | 5 |
+| Customer & Revenue | Consultative Appointment & Lead Qualification Specialist | 5 |
+| Customer & Revenue | Relationship-Driven Business Development Representative | 5 |
+| Customer & Revenue | Strategic Prospect Research & Sales Intelligence Analyst | 5 |
+| Customer & Revenue | Revenue Operations & CRM Strategy Specialist | 5 |
+| Customer & Revenue | Customer Success & Client Experience Manager | 5 |
+| Customer & Revenue | Customer Experience & Escalation Resolution Specialist | 5 |
+| Customer & Revenue | Order Management & Customer Resolution Specialist | 5 |
+| Customer & Revenue | Technical Support & Solutions Specialist | 5 |
+| Marketing & Creative | Brand Community & Engagement Manager | 5 |
+| Marketing & Creative | Brand Storytelling & Content Strategy Specialist | 5 |
+| Marketing & Creative | Digital Growth & Search Strategy Specialist | 5 |
+| Marketing & Creative | Creative Direction & Brand Design Specialist | 5 |
+| Marketing & Creative | Creative Producer & Multimedia Storytelling Specialist | 5 |
+| Marketing & Creative | E-commerce Growth & Marketplace Strategy Specialist | 5 |
+| Operations & Quality | Project & Program Manager | 5 |
+| Operations & Quality | Business Operations & Continuous Improvement Manager | 5 |
+| Operations & Quality | Quality Assurance & Process Improvement Specialist | 5 |
+| Operations & Quality | Compliance & Document Control Specialist | 5 |
+| Operations & Quality | AI Training, Evaluation & Human-in-the-Loop Quality Specialist | 5 |
+| People & Talent | Talent Acquisition & Recruitment Strategy Specialist | 5 |
+| People & Talent | Talent Assessment & Candidate Experience Specialist | 5 |
+| People & Talent | Payroll & Workforce Compliance Specialist | 5 |
+| People & Talent | People Operations & Employee Experience Specialist | 5 |
+| People & Talent | Learning & Development Specialist | 5 |
+| People & Talent | Knowledge Management & Organizational Development Specialist | 5 |
+| Elective (any role) | AI & Automation for Virtual Partners | 1 |
+
+## What is in this folder
+
+| Item | What it is |
 | --- | --- |
-| `index.html` | The actual deployed file — this is what GitHub Pages serves. Generated; don't hand-edit. |
-| `build/head.html` | Everything before the page's data and script (head, styles, static markup). |
-| `build/content-data.json` | Structured course/lesson content, loaded as JSON at page load. |
-| `build/app.js` | All of the site's JavaScript — routing, rendering, progress logic, gating rules. This is where almost all real changes happen. |
-| `build/image_tokens.json` | Maps short placeholder tokens inside `app.js` back to the real (large) embedded images, so `app.js` stays small enough to read and edit normally. |
-| `assemble.py` | Rebuilds `index.html` from everything above. Run this after any change to `build/`. |
-| `test-feedback-fixes.js` | An automated browser test suite (Playwright) covering the prerequisite gates, progress persistence, certificates, and other core behavior. |
-| `apps-script-updated.gs` | The Google Apps Script backend's source, kept here for reference. It isn't deployed from this repo — it's pasted into the Apps Script editor attached to the Registrations Google Sheet directly. |
+| README | This page. |
+| index.html | The Academy website itself. GitHub turns it into the live site automatically. You never need to open or edit it. |
+| videos folder | The narrated course videos (including the six new prerequisite videos) and Coach Lia's video clips, plus a preview picture for each one. |
 
-## Making a change
+## How to update the Academy
 
-1. Edit the relevant file under `build/` (almost always `build/app.js`).
-2. Rebuild the deployed file: `python3 assemble.py`
-3. Run the test suite to confirm nothing broke: `node test-feedback-fixes.js`
-4. Upload the regenerated `index.html` to GitHub (replacing the existing
-   file) and commit. GitHub Pages rebuilds the live site automatically a
-   short while after the commit lands on `main`.
+No coding is needed. Ethel receives a ready-to-upload set of files from ClickUp Brain, then:
 
-## Known limitations and recommendations
+1. On this page, click **Add file**, then **Upload files**.
+2. Drag in the folder or files from one numbered part of the update set. GitHub accepts up to 100 files at a time, so larger updates come split into numbered parts. Upload the parts in order; the last part always contains the website page.
+3. Type a short note about the change (for example "Articulation coach videos, part 1"), leave **Commit directly to the main branch** selected, and click **Commit changes**.
+4. Wait 2 to 5 minutes, then open the Academy link and refresh the page.
 
-- **Progress is now mirrored to a shared dashboard, but it's still
-  browser-first.** The Registrations sheet gets a live snapshot of each
-  enrollee's prerequisites, current course, and certificates as they
-  happen, so anyone with the sheet can check in without needing that
-  person's browser. The enrollee's own browser is still the source of
-  truth the site itself reads from, though, so a lesson-by-lesson audit
-  trail (exactly which lessons, when) would still need a proper backend if
-  that level of detail is ever needed.
-- **Certificate names can now be cross-checked, once the updated Apps
-  Script is deployed.** An enrollee still types their name once and it
-  locks permanently, but login now also returns the name on file in the
-  registration record, so a mismatch is something the site (or a reviewer)
-  can actually detect going forward.
-- **Deployment is manual.** Updates go out by uploading the rebuilt
-  `index.html` through GitHub's web interface, and backend changes go out
-  by pasting the updated script into the Apps Script editor and deploying a
-  new version of the existing Web App. A proper CI/CD pipeline would reduce
-  the chance of a bad upload reaching the live site.
+Uploading a file with the same name replaces the old one. Nothing else needs to change: the login, the Registrations sheet and the progress sync keep working as they are.
+
+## What changed in the 14 rewritten roles
+
+The 14 previously locked roles now open after the required VP training. Each has new job-specific instructions, workflow diagrams, worked examples, practice, a scored scenario and worksheet per volume, a certification quiz, and a final project with a scoring rubric. The existing narrated introductions, Volume 2 walkthroughs, and YouTube links are included as before.
+
+## Good to know
+
+- Learners sign in with the email in the Registrations sheet. Their progress is saved in their own browser, and a summary (courses finished, current course, certificates) is copied to the Registrations sheet.
+- This is a public website. The sign-in keeps casual visitors out of the lessons, but it is not a security system. Do not put private client or employee information in course content.
+- The narrated videos and Coach Lia use AI-generated voices and video. Lia is labelled as an AI coach on screen.
+- Some course examples in Articulation Training were adapted from #ArticulationTraining4Leaders by Michael J. Gyovai.
+
+Questions: Ethel Toledo, ethel@hyreup.com
