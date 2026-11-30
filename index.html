@@ -2800,6 +2800,35 @@ video::-internal-media-controls-download-button{display:none;}
   }
 
   // ---- One paged reader for both the Welcome Packet and the Handbook ----
+  // An assessment is a distinct route, never mounted alongside its lesson.
+  function hyAssessAt(base){ return location.hash.replace(/\/$/, '') === base + '/assessment'; }
+  function hyAssessLink(base, back){
+    return h('a', {class:'btn ' + (back ? 'btn-ghost' : 'btn-primary'), href:base + (back ? '' : '/assessment')}, [back ? '← Back to lesson' : 'Next: Assessment →']);
+  }
+  function hyAssessNav(base, back){ return h('section', {style:'padding:16px 0 24px;'}, [h('div', {class:'wrap'}, [hyAssessLink(base, back)])]); }
+  function hyAssessTitle(title){ return h('h1', {}, [title + ' assessment']); }
+  function hyExtractChecks(lesson){
+    var checks = h('div', {class:'content-prose'});
+    var selector = '[data-hy-mcq],[data-hy-ws],[data-hy-quiz],[data-hy-order],[data-hy-buckets],[data-hy-coach],[data-hy-kpi],.hy-practice';
+    Array.from(lesson.children).forEach(function(node){
+      if(!node.matches(selector) && !node.querySelector(selector)) return;
+      var before = [], p = node.previousElementSibling;
+      while(p && !p.matches(selector) && !p.querySelector(selector)){
+        if(/^H[1-6]$/.test(p.tagName)){
+          if(/^(check yourself|try it|practice(?::| out loud|$)|scenario check|scenario worksheet|knowledge check)/i.test(p.textContent.trim())) before.unshift(p);
+          else before = [];
+          break;
+        }
+        if(!p.matches('p')){ before = []; break; }
+        before.unshift(p); p = p.previousElementSibling;
+      }
+      if(!p) before = [];
+      before.forEach(function(x){checks.appendChild(x);});
+      checks.appendChild(node);
+    });
+    return checks;
+  }
+
   function hyPaged(cfg, sectionId, anchorId){
     var S = cfg.sections, P = cfg.progress;
     if(!sectionId || !S.some(function(s){ return s.id === sectionId; })){
@@ -2827,6 +2856,13 @@ video::-internal-media-controls-download-button{display:none;}
       });
       sidebar.appendChild(grp);
     });
+    var lessonHref = cfg.route + '/' + current.id;
+    var contentEl = h('div', {class:'content-prose', html: current.html.replace('__CEO_PHOTO__', HY3.ceoPhoto || '')});
+    var checks = /^(packet|handbook)-check$/.test(current.id) ? h('div', {}) : hyExtractChecks(contentEl);
+    var mixed = checks.childElementCount > 0;
+    var assessment = mixed && hyAssessAt(lessonHref);
+    var shown = assessment ? checks : contentEl;
+    if(assessment) checks.prepend(hyAssessTitle(current.navTitle));
     var isDone = !!P[current.id];
     var completeBtn = h('button', {class:'btn btn-sm ' + (isDone ? 'btn-ghost' : 'btn-primary'), onclick:function(){
       if(!P[current.id]){ var pend = hyPendingGates(); if(pend.length){ hyGateRefresh(); hyFlash(pend[0]); return; } P[current.id] = true; }
@@ -2834,20 +2870,19 @@ video::-internal-media-controls-download-button{display:none;}
       cfg.persist(); root.innerHTML = ''; cfg.rerender(current.id);
     }}, [isDone ? '\u2713 Read' : 'Mark as Read']);
     var forward = h('a', {class:'btn btn-primary', href: next ? cfg.route + '/' + next.id : '#/dashboard'}, [next ? next.navTitle + ' \u2192' : 'Back to Dashboard \u2192']);
-    var contentEl = h('div', {class:'content-prose', html: current.html.replace('__CEO_PHOTO__', HY3.ceoPhoto || '')});
     var main = h('div', {class:'lms-main'}, [h('div', {class:'lms-content-wrap'}, [
       h('div', {class:'lesson-topbar'}, [h('div', {class:'lesson-eyebrow'}, [cfg.title + ' \u00B7 ' + current.group])]),
       cfg.internal ? h('aside', {class:'hy-callout'}, ['Internal team: study this course to understand the VP experience. For your own onboarding, agreement, and policies, follow your Internal Portal checklist and manager guidance.']) : null,
-      contentEl,
+      shown,
       h('div', {class:'hy-gatebar', id:'hy-gatebar', style:'display:none'}),
       h('div', {class:'lesson-pager'}, [
-        prev ? h('a', {class:'btn btn-ghost', href: cfg.route + '/' + prev.id}, ['\u2190 ' + prev.navTitle]) : h('span', {}),
-        h('div', {class:'lesson-pager-right'}, [completeBtn, forward])
+        assessment ? hyAssessLink(lessonHref, true) : prev ? h('a', {class:'btn btn-ghost', href: cfg.route + '/' + prev.id}, ['\u2190 ' + prev.navTitle]) : h('span', {}),
+        h('div', {class:'lesson-pager-right'}, mixed && !assessment ? [hyAssessLink(lessonHref, false)] : [completeBtn, forward])
       ])
     ])]);
     var lms = h('div', {class:'lms'}); lms.appendChild(sidebar); lms.appendChild(main); root.appendChild(lms);
-    hyEnhance(contentEl); hyGateRefresh();
-    if(!isDone) attachReadGate(completeBtn, contentEl);
+    hyEnhance(shown); hyGateRefresh();
+    if(!isDone && (!mixed || assessment)) attachReadGate(completeBtn, shown);
     if(anchorId) setTimeout(function(){ var el = document.getElementById(anchorId); if(el) el.scrollIntoView({behavior:'smooth', block:'start'}); }, 0);
   }
 
@@ -2876,6 +2911,8 @@ video::-internal-media-controls-download-button{display:none;}
   };
   function renderOnboardingChecklist(portalType){
     var isVP = portalType === 'va';
+    var base = '#/portal/' + portalType + '/onboarding-checklist';
+    var assessment = isVP && hyAssessAt(base);
     var title = isVP ? 'New VP Onboarding Checklist' : 'Team Onboarding Checklist';
     var items = ONBOARDING_ITEMS[portalType] || ONBOARDING_ITEMS.va;
     var checked = ONBOARDING_CHECKED[portalType] || (ONBOARDING_CHECKED[portalType] = {});
@@ -2883,17 +2920,17 @@ video::-internal-media-controls-download-button{display:none;}
     root.appendChild(h('div', {class:'module-hero'}, [h('div', {class:'wrap'}, [
       h('div', {class:'breadcrumb'}, [h('a', {href:'#/dashboard'}, ['Dashboard']), ' / ' + title]),
       h('span', {class:'eyebrow'}, [h('span', {class:'dot'}), 'Prerequisite 3 of 5']),
-      h('h1', {style:'font-size:38px'}, [title + '.']),
+      h('h1', {style:'font-size:38px'}, [title + (assessment ? ' assessment' : '.')]),
       h('p', {class:'lede'}, [isVP ? 'Your first week, in order. Check items off as you finish them; your Account Manager confirms final sign-off.' : 'Start this checklist here. Take Global Compliance in step 4 to finish the compliance item, then return to check it off. Your manager confirms final sign-off.'])
     ])]));
-    if(isVP) root.appendChild(hyVideoSection('onboarding-checklist', 'New VP Onboarding Checklist: introduction', HY3.obScript));
+    if(isVP && !assessment) root.appendChild(hyVideoSection('onboarding-checklist', 'New VP Onboarding Checklist: introduction', HY3.obScript));
     var bodySec = h('section', {style:'padding-top:8px;padding-bottom:20px;'});
     function renderInner(){
       bodySec.innerHTML = '';
       var doneCount = items.filter(function(it){ return checked[it.id]; }).length, pct = Math.round(doneCount / items.length * 100);
       var list = h('div', {class:'std-card'}, items.map(function(it){
         var on = !!checked[it.id];
-        return h('div', {class:'checklist-row' + (it.auto ? ' is-auto' : ''), onclick:function(){ if(it.auto){ var t = document.getElementById('ob-rules-box'); if(t) hyFlash(t); return; } checked[it.id] = !checked[it.id]; persistOnboardingChecked(portalType); renderInner(); }}, [
+        return h('div', {class:'checklist-row' + (it.auto ? ' is-auto' : ''), onclick:function(){ if(it.auto){ location.hash = base + '/assessment'; return; } checked[it.id] = !checked[it.id]; persistOnboardingChecked(portalType); renderInner(); }}, [
           h('div', {class:'checklist-box' + (on ? ' checked' : '')}, [on ? '\u2713' : (it.auto ? '\uD83D\uDD12' : '')]),
           h('div', {}, [h('div', {class:'checklist-label' + (on ? ' checked' : '')}, [it.label]), h('div', {class:'checklist-desc'}, [it.desc])])
         ]);
@@ -2902,8 +2939,8 @@ video::-internal-media-controls-download-button{display:none;}
         h('div', {class:'std-card', style:'display:flex;flex-direction:column;align-items:center;text-align:center;'}, [h('div', {class:'std-num'}, ['COMPLETION']), h('div', {style:'margin:14px 0 4px;'}, [buildPieProgress(pct)]), h('p', {style:'margin:6px 0 0;color:var(--text-dim);font-size:13px;'}, [doneCount + ' of ' + items.length + ' items complete'])]),
         h('div', {class:'std-card', style:'margin-top:20px;'}, [h('div', {class:'std-num'}, ['WHAT HAPPENS NEXT']), h('p', {style:'margin:8px 0 0;color:var(--text-dim);font-size:13.5px;'}, [doneCount === items.length ? 'Every item is checked off. Let your ' + (isVP ? 'Account Manager' : 'manager') + ' know so they can confirm it.' : (items.length - doneCount) + ' item' + (items.length - doneCount === 1 ? '' : 's') + ' left.'])])
       ]);
-      bodySec.appendChild(h('div', {class:'wrap'}, [h('div', {class:'hy-ob-grid'}, [list, side])]));
-      if(isVP){
+      if(!assessment) bodySec.appendChild(h('div', {class:'wrap'}, [h('div', {class:'hy-ob-grid'}, [list, side])]));
+      if(assessment){
         var box = h('div', {id:'ob-rules-box'}); var holder = h('div', {class:'wrap'}, [h('div', {class:'hy-panel', style:'margin-top:24px;'}, [h('div', {class:'std-num'}, ['INTERACTIVE CHECK']), h('h2', {style:'margin:4px 0 14px;font-size:24px;'}, ['Current rule or retired rule?']), box])]);
         bodySec.appendChild(holder);
         hyBuckets(box, Object.assign({}, HY3.obSort, {onPass:function(){ checked['rules-check'] = true; persistOnboardingChecked(portalType); setTimeout(renderInner, 1600); }}), 'ob-rules');
@@ -2911,22 +2948,24 @@ video::-internal-media-controls-download-button{display:none;}
       bodySec.appendChild(h('div', {class:'wrap'}, [h('p', {style:'margin-top:28px;'}, [h('a', {href:'#/dashboard', class:'btn btn-ghost'}, ['\u2190 Back to Dashboard'])])]));
     }
     renderInner();
-    root.appendChild(bodySec); root.appendChild(renderFooter());
+    root.appendChild(bodySec); if(isVP) root.appendChild(hyAssessNav(base, assessment)); root.appendChild(renderFooter());
   }
 
   // ---------------- Global Compliance, Data Privacy & Ethics (v2.0) ----------------
   function renderGlobalCompliancePage(portalType){
     var isClient = portalType === 'client';
+    var base = '#/portal/' + portalType + '/global-compliance';
+    var assessment = hyAssessAt(base);
     var isAcked = isGlobalComplianceComplete(portalType);
     root.appendChild(h('div', {class:'module-hero'}, [h('div', {class:'wrap'}, [
       h('div', {class:'breadcrumb'}, [h('a', {href:'#/dashboard'}, ['Dashboard']), ' / Global Compliance, Data Privacy & Ethics']),
       h('span', {class:'eyebrow'}, [h('span', {class:'dot'}), isClient ? 'Client transparency resource' : 'Prerequisite 4 of 5']),
-      h('h1', {style:'font-size:38px'}, ['Global Compliance, Data Privacy & Ethics.']),
+      h('h1', {style:'font-size:38px'}, [assessment ? 'Global Compliance assessment' : 'Global Compliance, Data Privacy & Ethics.']),
       h('p', {class:'lede'}, [isClient ? 'The data-handling standard every Hyre Virtual Partner is trained and certified on. Read it, try the practice, or take the same certification.' : 'Protect client data, respect boundaries, and act ethically across borders. Eight short sections, five practice tasks, then a randomized 25-question certification. Pass at 85% (21 of 25).'])
     ])]));
-    root.appendChild(hyVideoSection('global-compliance', 'Global Compliance, Data Privacy & Ethics: introduction', HY3.gcScript));
+    if(!assessment) root.appendChild(hyVideoSection('global-compliance', 'Global Compliance, Data Privacy & Ethics: introduction', HY3.gcScript));
     var body = h('div', {class:'wrap'}, []);
-    body.appendChild(h('div', {class:'hy-panel'}, [h('div', {class:'std-num'}, ['BY THE END YOU CAN']), h('ul', {class:'hy-obj'}, [
+    if(!assessment) body.appendChild(h('div', {class:'hy-panel'}, [h('div', {class:'std-num'}, ['BY THE END YOU CAN']), h('ul', {class:'hy-obj'}, [
       'Tell which privacy laws apply to a task, using the three-question test',
       'Apply the seven GDPR habits and classify data correctly',
       'Use AI tools without exposing client data',
@@ -2934,15 +2973,18 @@ video::-internal-media-controls-download-button{display:none;}
       'Make gray-area calls with the CLEAR check'].map(function(t){ return h('li', {}, [t]); }))]));
     HY3.gc.forEach(function(s){
       var at = {class:'hy-acc hy-gc-sec'}; if(s.id === 'laws') at.open = 'open';
-      body.appendChild(h('details', at, [h('summary', {}, [s.title]), h('div', {class:'content-prose hy-acc-body', html:s.html})]));
+      var lesson = h('div', {class:'content-prose hy-acc-body', html:s.html});
+      var checks = hyExtractChecks(lesson);
+      if(assessment){ if(checks.childElementCount) body.appendChild(h('div', {class:'hy-panel'}, [h('h2', {}, [s.title]), checks])); }
+      else body.appendChild(h('details', at, [h('summary', {}, [s.title]), lesson]));
     });
     var quizEl = h('div', {'data-gate':'Certification passed (85%, 21 of 25)'});
-    body.appendChild(h('div', {class:'hy-panel', id:'gc-cert'}, [h('div', {class:'std-num'}, ['CERTIFICATION']), h('h2', {style:'margin:4px 0 6px;font-size:24px;'}, [isClient ? 'Try the certification your Virtual Partner passed' : '25 questions, drawn at random from the bank']), h('p', {class:'hy-muted'}, ['New questions and shuffled options on every attempt. Pass mark 85% (21 of 25).']), quizEl]));
+    if(assessment) body.appendChild(h('div', {class:'hy-panel', id:'gc-cert'}, [h('div', {class:'std-num'}, ['CERTIFICATION']), h('h2', {style:'margin:4px 0 6px;font-size:24px;'}, [isClient ? 'Try the certification your Virtual Partner passed' : '25 questions, drawn at random from the bank']), h('p', {class:'hy-muted'}, ['New questions and shuffled options on every attempt. Pass mark 85% (21 of 25).']), quizEl]));
     var sec = h('section', {style:'padding-top:8px;padding-bottom:24px;'}, [body]);
     root.appendChild(sec);
     hyEnhance(body);
-    hyQuiz(quizEl, HY3.gcPool, {key:'gc-cert-' + portalType, pass:0.84, draw:25, passLabel:'85% (21 of 25)'});
-    if(!isClient){
+    if(assessment) hyQuiz(quizEl, HY3.gcPool, {key:'gc-cert-' + portalType, pass:0.84, draw:25, passLabel:'85% (21 of 25)'});
+    if(assessment && !isClient){
       var gateNote = h('div', {class:'hy-muted', style:'margin:8px 0 12px;'}, []);
       function refreshNote(){ var p = hyPendingIn(body); gateNote.innerHTML = p.length ? 'Still to do: ' + p.map(function(g){ return '<span class="g-no">\u25CB ' + hyEsc(g.getAttribute('data-gate')) + '</span>'; }).join(' ') : '<span class="g-ok">\u2713 All practice tasks and the certification are done.</span>'; }
       var ackBtn = h('button', {class:'btn btn-primary', onclick:function(){
@@ -2958,6 +3000,7 @@ video::-internal-media-controls-download-button{display:none;}
       body.addEventListener('click', function(){ setTimeout(refreshNote, 50); });
       if(!isAcked) attachReadGate(ackBtn, body);
     }
+    root.appendChild(hyAssessNav(base, assessment));
     root.appendChild(renderFooter());
   }
 
@@ -2992,6 +3035,8 @@ video::-internal-media-controls-download-button{display:none;}
 
   // ---------------- AI & Automation for Virtual Partners ----------------
   function renderAIAutomationPage(portalType){
+    var base = '#/portal/' + portalType + '/ai-automation';
+    var assessment = hyAssessAt(base);
     var backHref = '#/dashboard';
     var backLabel = 'Dashboard';
     var hero = h('div', {class:'module-hero'}, [
@@ -3113,6 +3158,7 @@ video::-internal-media-controls-download-button{display:none;}
     );
 
     root.appendChild(hero);
+    if(!assessment){
     root.appendChild(hyVideoSection('ai-automation', 'AI & Automation for Virtual Partners: introduction', 'Picture this. Your inbox sorted. Your form leads in a sheet. Your client pinged. Before you finish your coffee. That\'s what this module teaches. You\'ll write prompts that give useful first drafts. You\'ll build a simple automation in Zapier or Make, step by step. And you\'ll learn where AI never gets the final word. You stay the human in the loop. The tools just give you your hours back.'));
     root.appendChild(objectives);
     root.appendChild(toolsTable);
@@ -3120,7 +3166,8 @@ video::-internal-media-controls-download-button{display:none;}
     root.appendChild(automation);
     root.appendChild(ethics);
     root.appendChild(videos);
-    root.appendChild(exercises);
+    } else root.appendChild(exercises);
+    root.appendChild(hyAssessNav(base, assessment));
     root.appendChild(renderFooter());
   }
 
@@ -3333,6 +3380,8 @@ video::-internal-media-controls-download-button{display:none;}
   }
 
   function renderCulturalDifferencesPage(portalType){
+    var base = '#/portal/' + portalType + '/cultural-fluency';
+    var assessment = hyAssessAt(base) || hyAssessAt(base.replace('cultural-fluency','cultural-differences'));
     var backHref = '#/dashboard', backLabel = 'Dashboard';
     var variant = portalType === 'client' ? 'client' : 'staff';
     var isClient = variant === 'client';
@@ -3345,7 +3394,7 @@ video::-internal-media-controls-download-button{display:none;}
     var hero = h('div', {class:'module-hero'}, [h('div', {class:'wrap'}, [
       h('div', {class:'breadcrumb'}, [h('a',{href:backHref},[backLabel]), ' / Cultural Fluency Training']),
       h('span', {class:'eyebrow'}, [h('span',{class:'dot'}), isClient ? 'Optional client companion' : 'Prerequisite 5 of 5' ]),
-      h('h1', {style:'font-size:38px'}, [isClient ? 'Cultural Fluency for Clients.' : 'Cultural Fluency Training.']),
+      h('h1', {style:'font-size:38px'}, [assessment ? 'Cultural Fluency assessment' : (isClient ? 'Cultural Fluency for Clients.' : 'Cultural Fluency Training.')]),
       h('p', {class:'lede'}, [isClient
         ? 'How to brief, give feedback to, and build trust with your Hyre Virtual Partner. Hands-on: you choose, you see the result. About 30 minutes. Optional, and never required to use Hyre\u2019s service.'
         : 'How US clients read your messages, and how to be clear, direct and trusted without losing who you are. Every module is hands-on: pick a response, see how the client hears it.'])
@@ -3395,7 +3444,7 @@ video::-internal-media-controls-download-button{display:none;}
       return h('section', {id:'cdt-' + m.id, style:'padding-top:8px;padding-bottom:8px;'}, [h('div', {class:'wrap'}, [
         h('details', i === 0 ? {class:'hy-acc', open:''} : {class:'hy-acc'}, [
           h('summary', {}, [h('span', {class:'hy-acc-n'}, [String(i + 1)]), m.title.replace(/^Module \d+:\s*/, ''), h('span', {class:'hy-acc-s', id:'cf-s-' + m.id}, [])]),
-          h('div', {class:'hy-acc-body'}, [body,
+          h('div', {class:'hy-acc-body'}, !assessment ? [body] : [
             h('h3', {class:'hy-h3'}, ['Your move']), mcq,
             reframe ? h('h3', {class:'hy-h3'}, ['Reframe']) : null, reframe,
             hyNoteEl(key + '-' + m.id, isClient ? 'Write one sentence you will use with your partner this week:' : 'Write one sentence you will use with your client this week:')
@@ -3433,7 +3482,7 @@ video::-internal-media-controls-download-button{display:none;}
       ackSec = hyCard('ACKNOWLEDGMENT', null, [
         h('p', {style:'margin:0;color:var(--text-dim);'}, [isAcked
           ? 'Cleared. This counts toward your prerequisite sequence.'
-          : 'Unlocks when the reading timer ends, every module scenario is solved, and you pass the final check. Then it clears prerequisite 4 of 4.']),
+          : 'Unlocks when the reading timer ends, every module scenario is solved, and you pass the final check. Then it clears prerequisite 5 of 5.']),
         h('div', {style:'margin-top:14px;'}, [isAcked ? h('span', {class:'btn btn-ghost', style:'pointer-events:none;'}, ['\u2713 Acknowledged']) : ackBtn]), msg,
         h('p', {style:'margin-top:18px;'}, [h('a', {href:backHref, class:'btn btn-ghost'}, ['\u2190 Back to ' + backLabel])])
       ]);
@@ -3448,16 +3497,12 @@ video::-internal-media-controls-download-button{display:none;}
     }
 
     root.appendChild(hero);
-    root.appendChild(video);
-    root.appendChild(dialSec);
-    root.appendChild(pdiSec);
+    if(!assessment){ root.appendChild(video); root.appendChild(pdiSec); }
+    else root.appendChild(dialSec);
     moduleSecs.forEach(function(s){ root.appendChild(s); });
-    root.appendChild(makeoverSec);
-    root.appendChild(sorterSec);
-    root.appendChild(flipSec);
-    if(ytSec) root.appendChild(ytSec);
-    root.appendChild(finalSec);
-    root.appendChild(ackSec);
+    if(assessment){ root.appendChild(makeoverSec); root.appendChild(sorterSec); root.appendChild(flipSec); root.appendChild(finalSec); root.appendChild(ackSec); }
+    else if(ytSec) root.appendChild(ytSec);
+    root.appendChild(hyAssessNav(base, assessment));
     root.appendChild(renderFooter());
     refreshTracker();
     mods.forEach(function(m){
@@ -3465,7 +3510,7 @@ video::-internal-media-controls-download-button{display:none;}
       var upd = function(){ if(s) s.textContent = (hyGet('mcq-' + key + '-' + m.id, {}) || {}).done ? '\u2713 solved' : ''; };
       upd(); var sec = document.getElementById('cdt-' + m.id); if(sec) sec.addEventListener('click', function(){ setTimeout(function(){ upd(); refreshTracker(); }, 0); });
     });
-    if(isPrereq && !isAcked) attachReadGate(ackBtn, root);
+    if(assessment && isPrereq && !isAcked) attachReadGate(ackBtn, root);
   }
 
   // =====================================================================
@@ -4609,14 +4654,20 @@ video::-internal-media-controls-download-button{display:none;}
       onclick:function(){ toggleComplete(slug, items, current); }
     }, [isDone ? '✓ Completed' : 'Mark Complete']);
 
+    var lessonHref = '#/learn/' + slug + '/' + current.id;
     var contentEl = h('div', {class:'content-prose', html: current.doc.html});
+    var checks = /quiz|certification|personal kpi worksheet|capstone/i.test(current.title) && !/volume/i.test(current.title) ? h('div', {}) : hyExtractChecks(contentEl);
+    var mixed = checks.childElementCount > 0;
+    var assessment = mixed && hyAssessAt(lessonHref);
+    var shown = assessment ? checks : contentEl;
+    if(assessment) checks.prepend(hyAssessTitle(current.title));
 
     var main = h('div', {class:'lms-main'}, [
       h('div', {class:'lms-content-wrap'}, [
         h('div', {class:'lesson-topbar'}, [
           h('div', {class:'lesson-eyebrow'}, [m.short + ' · ' + current.group])
         ]),
-        contentEl,
+        shown,
         current.kind === 'standards' && PORTFOLIO_REQUIREMENTS[slug] ? h('div', {class:'content-prose'}, [
           h('h2', {}, ['Standard 8: Portfolio & Completed Project Submission']),
           h('p', {}, ['Non-negotiable. Applies before this module\'s certificate is issued.']),
@@ -4624,15 +4675,15 @@ video::-internal-media-controls-download-button{display:none;}
         ]) : null,
         h('div', {class:'hy-gatebar', id:'hy-gatebar', style:'display:none'}),
         h('div', {class:'lesson-pager'}, [
-          prev ? h('a', {class:'btn btn-ghost', href:'#/learn/'+slug+'/'+prev.id}, ['← ' + prev.title]) : h('span', {}),
-          h('div', {class:'lesson-pager-right'}, [completeBtn, forwardBtn])
+          assessment ? hyAssessLink(lessonHref, true) : prev ? h('a', {class:'btn btn-ghost', href:'#/learn/'+slug+'/'+prev.id}, ['← ' + prev.title]) : h('span', {}),
+          h('div', {class:'lesson-pager-right'}, mixed && !assessment ? [hyAssessLink(lessonHref, false)] : [completeBtn, forwardBtn])
         ])
       ])
     ]);
 
     // Anti-skim: don't let "Mark Complete" fire the instant a lesson loads
     // (i.e. "scroll straight down and mark as complete" without reading).
-    if(!isDone) attachReadGate(completeBtn, contentEl);
+    if(!isDone && (!mixed || assessment)) attachReadGate(completeBtn, shown);
 
     setTimeout(function(){ enhanceQuizzes(main); linkifyVolumeReferences(main, slug); hyEnhance(main); }, 0);
     return main;
