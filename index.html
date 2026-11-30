@@ -788,8 +788,10 @@ video::-internal-media-controls-download-button{display:none;}
   // regardless of portal, still has to clear the normal sequence first.
   var QA_PREREQUISITE_BYPASS_EMAILS = ['qa-va-test@hyreup.com', 'qa-client-test@hyreup.com', 'qa-internal-test@hyreup.com'];
   function isQAPrerequisiteBypass(){
+    var portal = getVerifiedPortalType().trim().toLowerCase();
+    var expected = {va:'qa-va-test@hyreup.com',client:'qa-client-test@hyreup.com',internal:'qa-internal-test@hyreup.com'}[portal];
     var email = getVerifiedEmail().trim().toLowerCase();
-    return QA_PREREQUISITE_BYPASS_EMAILS.indexOf(email) !== -1;
+    return email === expected && QA_PREREQUISITE_BYPASS_EMAILS.indexOf(email) !== -1;
   }
   // VPs clear 4 prerequisites (Welcome Packet, Onboarding Checklist, Global
   // Compliance, Cultural Differences); Internal clears 3 (no Welcome
@@ -1139,7 +1141,7 @@ video::-internal-media-controls-download-button{display:none;}
       // content through. Gated portal sub-pages (Welcome Packet, AI &
       // Automation) aren't part of that course sequence, so Client logins
       // aren't redirected away from them.
-      if(isCourseRoute(parts) && parts[0] !== 'dashboard' && getVerifiedPortalType().trim().toLowerCase() === 'client'){
+      if(isCourseRoute(parts) && parts[0] !== 'dashboard' && getVerifiedPortalType().trim().toLowerCase() === 'client' && !isQAPrerequisiteBypass()){
         location.hash = '#/dashboard';
         return;
       }
@@ -1167,7 +1169,7 @@ video::-internal-media-controls-download-button{display:none;}
       // (parts[0]==='module') stays open for browsing since it never
       // mutates progress; only actually entering the LMS or its certificate
       // is locked.
-      if((parts[0] === 'learn' || parts[0] === 'certificate') && parts[1] && MODULES[parts[1]] && (gateVerifiedPortalType === 'va' || gateVerifiedPortalType === 'internal')){
+      if(!isQAPrerequisiteBypass() && (parts[0] === 'learn' || parts[0] === 'certificate') && parts[1] && MODULES[parts[1]] && (gateVerifiedPortalType === 'va' || gateVerifiedPortalType === 'internal')){
         var inProgressSlug = getInProgressModuleSlug();
         if(inProgressSlug && inProgressSlug !== parts[1]){
           location.hash = '#/dashboard';
@@ -1608,6 +1610,11 @@ video::-internal-media-controls-download-button{display:none;}
     root.appendChild(hero);
     if(hubSec) root.appendChild(hubSec);
     root.appendChild(sec);
+    if(isClientPortal && isQAPrerequisiteBypass()) root.appendChild(h('section', {}, [h('div', {class:'wrap'}, [
+      h('h2', {}, ['QA Training Catalog']),
+      h('p', {class:'section-desc'}, ['Browse published Academy modules without completing prerequisites. Certificate requirements still apply.']),
+      buildModulesTable('client')
+    ])]));
     root.appendChild(renderFooter());
   }
 
@@ -2399,7 +2406,7 @@ video::-internal-media-controls-download-button{display:none;}
   function buildModulesTable(portalType){
     var pt = (portalType || '').trim().toLowerCase();
     var cleared = prerequisitesCleared(pt);
-    var inProgressSlug = cleared ? getInProgressModuleSlug() : null;
+    var inProgressSlug = cleared && !isQAPrerequisiteBypass() ? getInProgressModuleSlug() : null;
     var lockedNote = null;
     if(!cleared && (pt === 'va' || pt === 'internal')){
       lockedNote = h('p', {class:'hy-lock-note'}, ['\uD83D\uDD12 Finish your prerequisite courses above to unlock these modules.']);
@@ -4516,7 +4523,7 @@ video::-internal-media-controls-download-button{display:none;}
   // renderLMS itself (can't bypass by typing/pasting a #/learn/.../<id> link
   // directly into the address bar).
   function isItemLocked(slug, items, idx){
-    if(idx <= 0) return false;
+    if(idx <= 0 || isQAPrerequisiteBypass()) return false;
     var prevItem = items[idx-1];
     return !PROGRESS[slug][prevItem.id];
   }
@@ -4641,7 +4648,7 @@ video::-internal-media-controls-download-button{display:none;}
     // broken button. Rendering it as a genuinely inert, visibly locked
     // element until it's actually clickable fixes that -- every button on
     // this page now either works or honestly looks disabled, never both.
-    var forwardLocked = !isDone;
+    var forwardLocked = !isDone && !isQAPrerequisiteBypass();
     var forwardHref = next ? '#/learn/'+slug+'/'+next.id : '#/module/'+slug;
     var forwardLabel = next ? (next.title + ' →') : 'Finish Module →';
     var forwardBtn = forwardLocked
