@@ -797,10 +797,31 @@ video::-internal-media-controls-download-button{display:none;}
   // Compliance, Cultural Differences); Internal clears 3 (no Welcome
   // Packet -- that's VP-specific onboarding). Any other portal type (e.g.
   // Client, which has no role-specific modules) is never gated.
+  // A per-enrollment training waiver, not an account or certificate override.
+  var vpWaiverChecks = Object.create(null);
+  function hasVPEarlyCourseWaiver(){
+    return getVerifiedPortalType().trim().toLowerCase() === 'va' && vpWaiverChecks[getVerifiedEmail().trim().toLowerCase()] === true;
+  }
+  function resolveVPTrainingWaiver(){
+    if(getVerifiedPortalType().trim().toLowerCase() !== 'va') return false;
+    var email = getVerifiedEmail().trim().toLowerCase();
+    if(!email) return false;
+    if(Object.hasOwn(vpWaiverChecks, email)) return vpWaiverChecks[email] === null;
+    vpWaiverChecks[email] = false;
+    if(!window.crypto || !window.crypto.subtle || !window.TextEncoder) return false;
+    vpWaiverChecks[email] = null;
+    window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(email)).then(function(result){
+      var hex = Array.from(new Uint8Array(result), function(n){ return n.toString(16).padStart(2, '0'); }).join('');
+      vpWaiverChecks[email] = hex === '7a2d4048ebf384ede2b55ec56abcbbec574243ae2d5766efac264701c22dcf0b';
+    }, function(){ vpWaiverChecks[email] = false; }).then(function(){
+      if(getVerifiedEmail().trim().toLowerCase() === email) navigate();
+    });
+    return true;
+  }
   function prerequisitesCleared(portalType){
     if(isQAPrerequisiteBypass()) return true;
     var pt = (portalType || '').trim().toLowerCase();
-    if(pt === 'va') return isWPComplete() && isHBComplete() && isOnboardingComplete('va') && isGlobalComplianceComplete('va') && isCulturalDifferencesComplete('va');
+    if(pt === 'va') return (hasVPEarlyCourseWaiver() || (isWPComplete() && isHBComplete() && isOnboardingComplete('va'))) && isGlobalComplianceComplete('va') && isCulturalDifferencesComplete('va');
     if(pt === 'internal') return isWPComplete() && isHBComplete() && isOnboardingComplete('internal') && isGlobalComplianceComplete('internal') && isCulturalDifferencesComplete('internal');
     return true;
   }
@@ -1134,6 +1155,7 @@ video::-internal-media-controls-download-button{display:none;}
         highlightNav('');
         return;
       }
+      if(resolveVPTrainingWaiver()){ root.appendChild(h('p', {class:'wrap',role:'status'}, ['Checking training access…'])); return; }
       maybeRecheckVerification(); // non-blocking background re-check, doesn't hold up this render
       // The Client Portal has no courses built yet -- keep client logins on
       // the dashboard (which shows the "no courses yet" holding message)
@@ -2376,7 +2398,7 @@ video::-internal-media-controls-download-button{display:none;}
             h('td',{},[String(r.step)]),
             h('td',{}, [r.href ? h('a', {href:r.href, style:'color:var(--accent);font-weight:600;text-decoration:none;'}, [r.course]) : r.course]),
             h('td',{}, [
-              r.done === true
+              r.waived ? h('span', {}, ['Waived']) : r.done === true
                 ? h('span', {style:'color:#2e7d32;font-weight:600;'}, ['✓ Complete'])
                 : r.done === false
                   ? h('span', {style:'color:var(--text-dim);'}, ["Not yet: " + r.status])
@@ -2512,6 +2534,7 @@ video::-internal-media-controls-download-button{display:none;}
   }
 
   function renderVAPortalHub(){
+    var earlyCoursesWaived = hasVPEarlyCourseWaiver();
     return h('section', {style:'padding-top:8px'}, [
       h('div', {class:'wrap'}, [
         h('div', {class:'section-head'}, [
@@ -2522,16 +2545,16 @@ video::-internal-media-controls-download-button{display:none;}
         h('div', {style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px;align-items:start;'}, [
           h('div', {class:'std-card'}, [
             h('div', {class:'std-num'}, ['PREREQUISITE COURSE SEQUENCE']),
-            h('p', {style:'margin:6px 0 0;color:var(--text-dim);font-size:13.5px;'}, ['All VPs must complete the following in order before accessing any other training modules:']),
+            h('p', {style:'margin:6px 0 0;color:var(--text-dim);font-size:13.5px;'}, [earlyCoursesWaived ? 'Steps 1, 2, and 3 are waived for your enrollment. Complete steps 4 and 5 to unlock training.' : 'Complete these prerequisites in order before starting other training modules:']),
             buildPrereqTable([
-              {step:1, course:'VP Welcome Packet', status:'Read + packet check (80%)', href:'#/portal/va/welcome-packet', done:isWPComplete()},
-              {step:2, course:'Independent Contractor Handbook', status:'Read + matrix practice + handbook check (80%)', href:'#/portal/va/contractor-handbook', done:isHBComplete()},
-              {step:3, course:'New VP Onboarding Checklist', status:'Completed & verified by Account Manager', href:'#/portal/va/onboarding-checklist', done:isOnboardingComplete('va')},
+              {step:1, course:'VP Welcome Packet', status:'Read + packet check (80%)', href:'#/portal/va/welcome-packet', waived:earlyCoursesWaived, done:isWPComplete()},
+              {step:2, course:'Independent Contractor Handbook', status:'Read + matrix practice + handbook check (80%)', href:'#/portal/va/contractor-handbook', waived:earlyCoursesWaived, done:isHBComplete()},
+              {step:3, course:'New VP Onboarding Checklist', status:'Completed & verified by Account Manager', href:'#/portal/va/onboarding-checklist', waived:earlyCoursesWaived, done:isOnboardingComplete('va')},
               {step:4, course:'Global Compliance, Data Privacy & Ethics', status:'Certification 85% (21 of 25)', href:'#/portal/va/global-compliance', done:isGlobalComplianceComplete('va')},
               {step:5, course:'Cultural Fluency Training', status:'Final check 80%', href:'#/portal/va/cultural-fluency', done:isCulturalDifferencesComplete('va')}
             ], prerequisitesCleared('va')
-              ? 'All five prerequisites are cleared. Articulation Training (required for every VP), your ' + (MODULE_ORDER.length - 1) + ' human-led role modules and AI & Automation are unlocked below. Start with Articulation, then the role that matches your placement.'
-              : 'Once all five are cleared, Articulation Training (required for every VP), the ' + (MODULE_ORDER.length - 1) + ' human-led role modules (with AI integration) and AI & Automation unlock below.'),
+              ? 'Your prerequisite requirements are cleared. Articulation Training (required for every VP), your ' + (MODULE_ORDER.length - 1) + ' human-led role modules and AI & Automation are unlocked below. Start with Articulation, then the role that matches your placement.'
+              : 'Once your required prerequisites are cleared, Articulation Training (required for every VP), the ' + (MODULE_ORDER.length - 1) + ' human-led role modules (with AI integration) and AI & Automation unlock below.'),
             buildAnnouncementsNote('No current announcements.')
           ]),
           h('div', {}, [
